@@ -20,14 +20,52 @@ const app = express();
 
 app.disable("x-powered-by");
 
+// ==================================================
+// CORS CONFIGURATION
+// ==================================================
+
+const allowedOrigins = [
+  "http://localhost:4200",
+  "https://adamhome.netlify.app",
+  ...(process.env.FRONTEND_URL || "")
+    .split(",")
+    .map((url) => url.trim())
+    .filter(Boolean),
+];
+
 app.use(
   cors({
-    origin: process.env.FRONTEND_URL
-      ? process.env.FRONTEND_URL.split(",")
-      : "http://localhost:4200",
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allowedHeaders: ["Content-Type", "Authorization"],
-  }),
+    origin: (origin, callback) => {
+      const isNetlifyPreview =
+        /^https:\/\/[a-z0-9-]+--adamhome\.netlify\.app$/.test(
+          origin || ""
+        );
+
+      if (
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        isNetlifyPreview
+      ) {
+        return callback(null, true);
+      }
+
+      return callback(new Error("Not allowed by CORS"));
+    },
+
+    methods: [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE",
+      "OPTIONS",
+    ],
+
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+    ],
+  })
 );
 
 app.use(
